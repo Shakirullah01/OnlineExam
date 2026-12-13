@@ -43,7 +43,6 @@ func (a *app) listenForGrades(ctx context.Context) {
 	}
 }
 
-// markGraded tries more than once. The Kafka message can arrive before submit has committed.
 func (a *app) markGraded(ctx context.Context, payload []byte) {
 	var body struct {
 		AttemptID int64 `json:"attempt_id"`

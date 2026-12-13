@@ -25,7 +25,7 @@ var (
 
 func TestMain(m *testing.M) {
 	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, "postgres://admin:admin@localhost:5432/postgres?sslmode=disable")
+	admin, err := pgxpool.New(ctx, "postgres://admin:admin@localhost:15432/postgres?sslmode=disable")
 	if err != nil {
 		os.Exit(m.Run())
 	}
@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 	}
 	admin.Close()
 
-	testDB, err = pgxpool.New(ctx, "postgres://admin:admin@localhost:5432/result_test?sslmode=disable")
+	testDB, err = pgxpool.New(ctx, "postgres://admin:admin@localhost:15432/result_test?sslmode=disable")
 	if err != nil {
 		os.Exit(m.Run())
 	}
@@ -220,7 +220,7 @@ func TestClosedDatabaseReturnsErrors(t *testing.T) {
 	if testCache == nil {
 		t.Skip("redis is not running")
 	}
-	db, err := pgxpool.New(context.Background(), "postgres://admin:admin@localhost:5432/result_test?sslmode=disable")
+	db, err := pgxpool.New(context.Background(), "postgres://admin:admin@localhost:15432/result_test?sslmode=disable")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestHealthWhenDatabaseIsClosed(t *testing.T) {
 	if testDB == nil {
 		t.Skip("postgres is not running")
 	}
-	db, err := pgxpool.New(context.Background(), "postgres://admin:admin@localhost:5432/result_test?sslmode=disable")
+	db, err := pgxpool.New(context.Background(), "postgres://admin:admin@localhost:15432/result_test?sslmode=disable")
 	if err != nil {
 		t.Fatal(err)
 	}

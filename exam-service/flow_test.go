@@ -34,7 +34,7 @@ var (
 
 func TestMain(m *testing.M) {
 	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, "postgres://admin:admin@localhost:5432/postgres?sslmode=disable")
+	admin, err := pgxpool.New(ctx, "postgres://admin:admin@localhost:15432/postgres?sslmode=disable")
 	if err != nil {
 		os.Exit(m.Run())
 	}
@@ -46,7 +46,7 @@ func TestMain(m *testing.M) {
 	}
 	admin.Close()
 
-	testDB, err = pgxpool.New(ctx, "postgres://admin:admin@localhost:5432/exam_test?sslmode=disable")
+	testDB, err = pgxpool.New(ctx, "postgres://admin:admin@localhost:15432/exam_test?sslmode=disable")
 	if err != nil {
 		os.Exit(m.Run())
 	}
@@ -291,7 +291,7 @@ func TestErrorPaths(t *testing.T) {
 		t.Fatalf("create with closed cache %d %s", rec.Code, rec.Body.String())
 	}
 
-	db, err := pgxpool.New(context.Background(), "postgres://admin:admin@localhost:5432/exam_test?sslmode=disable")
+	db, err := pgxpool.New(context.Background(), "postgres://admin:admin@localhost:15432/exam_test?sslmode=disable")
 	if err != nil {
 		t.Fatal(err)
 	}

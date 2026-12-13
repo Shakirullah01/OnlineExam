@@ -18,8 +18,6 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/segmentio/kafka-go"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	"github.com/Shakirullah01/OnlineExam/result-service/resultpb"
 )
@@ -83,7 +81,7 @@ func run(ctx context.Context) error {
 }
 
 func connect(ctx context.Context) (*app, error) {
-	db, err := pgxpool.New(ctx, "postgres://admin:admin@localhost:5432/result_db?sslmode=disable")
+	db, err := pgxpool.New(ctx, "postgres://admin:admin@localhost:15432/result_db?sslmode=disable")
 	if err != nil {
 		return nil, err
 	}
@@ -98,12 +96,6 @@ func connect(ctx context.Context) (*app, error) {
 	if err := cache.Ping(ctx).Err(); err != nil {
 		return nil, err
 	}
-
-	broker, err := kafka.Dial("tcp", "localhost:9092")
-	if err != nil {
-		return nil, err
-	}
-	broker.Close()
 
 	return &app{
 		db:    db,
@@ -163,69 +155,19 @@ func (a *app) health(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
-func (a *app) CalculateResult(ctx context.Context, req *resultpb.CalculateRequest) (*resultpb.CalculateResponse, error) {
-	if req.GetAttemptId() <= 0 || req.GetExamId() <= 0 || req.GetStudentId() <= 0 || len(req.GetAnswers()) == 0 {
-		return nil, status.Error(codes.InvalidArgument, "attempt, exam, student, and answers are required")
-	}
+func fail(w http.ResponseWriter, err error, msg string) {
+	log.Println(err)
+	http.Error(w, msg, http.StatusInternalServerError)
+}
 
-	answers := make([]checkedAnswer, 0, len(req.GetAnswers()))
-	for _, answer := range req.GetAnswers() {
-		if answer.GetSelectedOption() < 1 || answer.GetSelectedOption() > 4 || answer.GetCorrectOption() < 1 || answer.GetCorrectOption() > 4 {
-			return nil, status.Error(codes.InvalidArgument, "options must be 1, 2, 3, or 4")
-		}
-		answers = append(answers, checkedAnswer{
-			Selected: int(answer.GetSelectedOption()),
-			Correct:  int(answer.GetCorrectOption()),
-		})
-	}
+func writeJSON(w http.ResponseWriter, code int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(value)
+}
 
-	correct, total, percentage := grade(answers)
-	_, err := a.db.Exec(ctx,
-		`INSERT INTO results (attempt_id, exam_id, student_id, correct_count, total_questions, percentage)
-		 VALUES ($1, $2, $3, $4, $5, $6)
-		 ON CONFLICT (attempt_id) DO NOTHING`,
-		req.GetAttemptId(), req.GetExamId(), req.GetStudentId(), correct, total, percentage,
-	)
-	if err != nil {
-		log.Println(err)
-		return nil, status.Error(codes.Internal, "could not save result")
-	}
-
-	err = a.db.QueryRow(ctx,
-		`SELECT correct_count, total_questions, percentage
-		 FROM results
-		 WHERE attempt_id = $1`,
-		req.GetAttemptId(),
-	).Scan(&correct, &total, &percentage)
-	if err != nil {
-		log.Println(err)
-		return nil, status.Error(codes.Internal, "could not save result")
-	}
-
-	var title string
-	_ = a.db.QueryRow(ctx, `SELECT title FROM exam_refs WHERE exam_id = $1`, req.GetExamId()).Scan(&title)
-	view := resultView{
-		AttemptID:      req.GetAttemptId(),
-		ExamID:         req.GetExamId(),
-		StudentID:      req.GetStudentId(),
-		Title:          title,
-		CorrectCount:   correct,
-		TotalQuestions: total,
-		Percentage:     percentage,
-	}
-	if body, err := json.Marshal(view); err == nil {
-		if err := a.cache.Set(ctx, resultKey(req.GetAttemptId()), body, 0).Err(); err != nil {
-			log.Println(err)
-		}
-	}
-
-	a.publish(ctx, "result.calculated", map[string]any{"attempt_id": req.GetAttemptId()})
-
-	return &resultpb.CalculateResponse{
-		CorrectCount:   int32(correct),
-		TotalQuestions: int32(total),
-		Percentage:     int32(percentage),
-	}, nil
+func resultKey(attemptID int64) string {
+	return fmt.Sprintf("result:attempt:%d", attemptID)
 }
 
 func (a *app) listResults(w http.ResponseWriter, r *http.Request) {
@@ -245,8 +187,7 @@ func (a *app) listResults(w http.ResponseWriter, r *http.Request) {
 		studentID,
 	)
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not load results", http.StatusInternalServerError)
+		fail(w, err, "could not load results")
 		return
 	}
 	defer rows.Close()
@@ -255,15 +196,13 @@ func (a *app) listResults(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var view resultView
 		if err := rows.Scan(&view.AttemptID, &view.ExamID, &view.StudentID, &view.Title, &view.CorrectCount, &view.TotalQuestions, &view.Percentage); err != nil {
-			log.Println(err)
-			http.Error(w, "could not load results", http.StatusInternalServerError)
+			fail(w, err, "could not load results")
 			return
 		}
 		list = append(list, view)
 	}
 	if err := rows.Err(); err != nil {
-		log.Println(err)
-		http.Error(w, "could not load results", http.StatusInternalServerError)
+		fail(w, err, "could not load results")
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
@@ -293,15 +232,13 @@ func (a *app) getResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not load result", http.StatusInternalServerError)
+		fail(w, err, "could not load result")
 		return
 	}
 
 	body, err := json.Marshal(view)
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not load result", http.StatusInternalServerError)
+		fail(w, err, "could not load result")
 		return
 	}
 	if err := a.cache.Set(ctx, resultKey(attemptID), body, 0).Err(); err != nil {
@@ -322,14 +259,4 @@ func (a *app) loadResult(ctx context.Context, attemptID int64) (resultView, erro
 		attemptID,
 	).Scan(&view.AttemptID, &view.ExamID, &view.StudentID, &view.Title, &view.CorrectCount, &view.TotalQuestions, &view.Percentage)
 	return view, err
-}
-
-func resultKey(attemptID int64) string {
-	return fmt.Sprintf("result:attempt:%d", attemptID)
-}
-
-func writeJSON(w http.ResponseWriter, code int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(value)
 }

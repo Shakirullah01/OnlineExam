@@ -4,8 +4,7 @@ package result;
 
 option go_package = "github.com/Shakirullah01/OnlineExam/result-service/resultpb";
 
-// Result grades one submitted attempt. This is the only grading path.
-service Result {
+// Result grades one submitted attempt. 
   rpc CalculateResult (CalculateRequest) returns (CalculateResponse);
 }
 

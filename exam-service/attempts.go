@@ -14,11 +14,6 @@ import (
 	"github.com/Shakirullah01/OnlineExam/result-service/resultpb"
 )
 
-type answerInput struct {
-	QuestionID     int64 `json:"question_id"`
-	SelectedOption int   `json:"selected_option"`
-}
-
 type optionView struct {
 	Number int    `json:"number"`
 	Body   string `json:"body"`
@@ -28,6 +23,11 @@ type questionView struct {
 	ID      int64        `json:"id"`
 	Body    string       `json:"body"`
 	Options []optionView `json:"options"`
+}
+
+type answerInput struct {
+	QuestionID     int64 `json:"question_id"`
+	SelectedOption int   `json:"selected_option"`
 }
 
 func (a *app) startAttempt(w http.ResponseWriter, r *http.Request) {
@@ -57,8 +57,7 @@ func (a *app) startAttempt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not start exam", http.StatusInternalServerError)
+		fail(w, err, "could not start exam")
 		return
 	}
 
@@ -75,18 +74,12 @@ func (a *app) startAttempt(w http.ResponseWriter, r *http.Request) {
 			 RETURNING id`,
 			examID, req.StudentID,
 		).Scan(&attemptID)
-		if err != nil {
-			err = a.db.QueryRow(ctx,
-				`SELECT id, status FROM attempts WHERE exam_id = $1 AND student_id = $2`,
-				examID, req.StudentID,
-			).Scan(&attemptID, &status)
-		} else {
+		if err == nil {
 			status = "started"
 		}
 	}
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not start exam", http.StatusInternalServerError)
+		fail(w, err, "could not start exam")
 		return
 	}
 	if status != "started" {
@@ -96,8 +89,7 @@ func (a *app) startAttempt(w http.ResponseWriter, r *http.Request) {
 
 	questions, err := a.loadQuestions(ctx, examID)
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not start exam", http.StatusInternalServerError)
+		fail(w, err, "could not start exam")
 		return
 	}
 
@@ -167,8 +159,7 @@ func (a *app) submitAttempt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not submit exam", http.StatusInternalServerError)
+		fail(w, err, "could not submit exam")
 		return
 	}
 	if status != "started" {
@@ -178,8 +169,7 @@ func (a *app) submitAttempt(w http.ResponseWriter, r *http.Request) {
 
 	questionIDs, answerKey, err := a.loadAnswerKey(ctx, examID)
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not submit exam", http.StatusInternalServerError)
+		fail(w, err, "could not submit exam")
 		return
 	}
 	if err := validateAnswers(questionIDs, req.Answers); err != nil {
@@ -189,8 +179,7 @@ func (a *app) submitAttempt(w http.ResponseWriter, r *http.Request) {
 
 	tx, err := a.db.Begin(ctx)
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not submit exam", http.StatusInternalServerError)
+		fail(w, err, "could not submit exam")
 		return
 	}
 	defer tx.Rollback(ctx)
@@ -202,8 +191,7 @@ func (a *app) submitAttempt(w http.ResponseWriter, r *http.Request) {
 			attemptID, answer.QuestionID, answer.SelectedOption,
 		)
 		if err != nil {
-			log.Println(err)
-			http.Error(w, "could not submit exam", http.StatusInternalServerError)
+			fail(w, err, "could not submit exam")
 			return
 		}
 	}
@@ -215,8 +203,7 @@ func (a *app) submitAttempt(w http.ResponseWriter, r *http.Request) {
 		attemptID,
 	)
 	if err != nil {
-		log.Println(err)
-		http.Error(w, "could not submit exam", http.StatusInternalServerError)
+		fail(w, err, "could not submit exam")
 		return
 	}
 	if tag.RowsAffected() != 1 {
@@ -244,8 +231,7 @@ func (a *app) submitAttempt(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		log.Println(err)
-		http.Error(w, "could not submit exam", http.StatusInternalServerError)
+		fail(w, err, "could not submit exam")
 		return
 	}
 

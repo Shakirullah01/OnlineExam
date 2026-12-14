@@ -1,1 +1,1 @@
-OnlineExam Works throgh Swagger using kafka and redis.
+OnlineExam Works through Swagger using kafka and redis.

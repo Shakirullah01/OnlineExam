@@ -1,0 +1,23 @@
+http:
+  port: 8082
+
+grpc:
+  port: 50051
+
+database:
+  host: "localhost"
+  port: 15432
+  username: "admin"
+  password: "admin"
+  name: "result_db"
+  ssl_mode: "disable"
+
+redis:
+  addr: "localhost:6379"
+
+kafka:
+  host: "localhost"
+  port: 9092
+  exam_created_topic: "exam.created"
+  exam_submitted_topic: "exam.submitted"
+  result_calculated_topic: "result.calculated"

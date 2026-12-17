@@ -30,3 +30,14 @@
     }
   ]
 }
+
+answrs :
+{
+  "answers": [
+    { "question_id": 1, "selected_option": 2 },
+    { "question_id": 2, "selected_option": 3 },
+    { "question_id": 3, "selected_option": 4 },
+    { "question_id": 4, "selected_option": 1 },
+    { "question_id": 5, "selected_option": 2 }
+  ]
+}

@@ -86,33 +86,36 @@ func (s *ResultService) List(ctx context.Context, studentID int64) ([]models.Res
 	return s.storage.ListByStudent(ctx, studentID)
 }
 
-func (s *ResultService) Get(ctx context.Context, attemptID int64) ([]byte, error) {
+func (s *ResultService) Get(ctx context.Context, attemptID int64) (models.ResultView, error) {
 	if attemptID <= 0 {
-		return nil, errors.New("attempt id must be a positive number")
+		return models.ResultView{}, errors.New("attempt id must be a positive number")
 	}
 	cached, err := s.cache.Get(ctx, resultKey(attemptID)).Bytes()
 	if err == nil {
-		return cached, nil
+		var view models.ResultView
+		if err := json.Unmarshal(cached, &view); err == nil {
+			return view, nil
+		}
 	}
-	if err != redis.Nil {
+	if err != nil && err != redis.Nil {
 		log.Println(err)
 	}
 
 	view, err := s.storage.GetByAttempt(ctx, attemptID)
 	if errors.Is(err, resultstorage.ErrNotFound) {
-		return nil, ErrNotFound
+		return models.ResultView{}, ErrNotFound
 	}
 	if err != nil {
-		return nil, err
+		return models.ResultView{}, err
 	}
 	body, err := json.Marshal(view)
 	if err != nil {
-		return nil, err
+		return models.ResultView{}, err
 	}
 	if err := s.cache.Set(ctx, resultKey(attemptID), body, 0).Err(); err != nil {
 		log.Println(err)
 	}
-	return body, nil
+	return view, nil
 }
 
 func (s *ResultService) SaveExamRef(ctx context.Context, examID int64, title string, teacherID int64) error {

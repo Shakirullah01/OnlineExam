@@ -78,12 +78,15 @@ func (s *ExamService) CreateExam(ctx context.Context, in models.CreateExamInput)
 	return models.ExamCreated{ID: id, Title: in.Title, QuestionCount: len(in.Questions)}, nil
 }
 
-func (s *ExamService) ListExams(ctx context.Context) ([]byte, error) {
+func (s *ExamService) ListExams(ctx context.Context) ([]models.ExamListItem, error) {
 	cached, err := s.cache.Get(ctx, "exams:all").Bytes()
 	if err == nil {
-		return cached, nil
+		list := []models.ExamListItem{}
+		if err := json.Unmarshal(cached, &list); err == nil {
+			return list, nil
+		}
 	}
-	if err != redis.Nil {
+	if err != nil && err != redis.Nil {
 		log.Println(err)
 	}
 
@@ -98,7 +101,7 @@ func (s *ExamService) ListExams(ctx context.Context) ([]byte, error) {
 	if err := s.cache.Set(ctx, "exams:all", body, 0).Err(); err != nil {
 		log.Println(err)
 	}
-	return body, nil
+	return list, nil
 }
 
 func (s *ExamService) StartAttempt(ctx context.Context, examID, studentID int64) (models.StartResult, error) {

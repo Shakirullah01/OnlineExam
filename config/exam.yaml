@@ -2,6 +2,7 @@ http:
   port: 8081
 
 grpc:
+  port: 50052
   address: "localhost:50051"
 
 database:

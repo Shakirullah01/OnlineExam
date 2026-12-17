@@ -7,8 +7,11 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/Shakirullah01/OnlineExam/config"
 	"github.com/Shakirullah01/OnlineExam/internal/api/resultapi"
@@ -40,7 +43,8 @@ func RunResult(cfg *config.Config) error {
 	go examcreated.New(service, cfg.Kafka.Brokers(), cfg.Kafka.ExamCreatedTopic).Consume(ctx)
 	go examsubmitted.New(service, cfg.Kafka.Brokers(), cfg.Kafka.ExamSubmittedTopic).Consume(ctx)
 
-	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPC.Port))
+	grpcAddr := fmt.Sprintf(":%d", cfg.GRPC.Port)
+	lis, err := net.Listen("tcp", grpcAddr)
 	if err != nil {
 		return err
 	}
@@ -48,7 +52,18 @@ func RunResult(cfg *config.Config) error {
 	result_api.RegisterResultServer(grpcServer, api)
 	go grpcServer.Serve(lis)
 
-	addr := fmt.Sprintf(":%d", cfg.HTTP.Port)
-	log.Println("result-service http://localhost" + addr + " grpc://localhost:" + fmt.Sprint(cfg.GRPC.Port))
-	return http.ListenAndServe(addr, api.Routes())
+	mux := runtime.NewServeMux(
+		runtime.WithMarshalerOption(runtime.MIMEWildcard, &runtime.JSONPb{
+			MarshalOptions:   protojson.MarshalOptions{UseProtoNames: true, EmitUnpopulated: true},
+			UnmarshalOptions: protojson.UnmarshalOptions{DiscardUnknown: true},
+		}),
+	)
+	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+	if err := result_api.RegisterResultHandlerFromEndpoint(ctx, mux, grpcAddr, opts); err != nil {
+		return err
+	}
+
+	httpAddr := fmt.Sprintf(":%d", cfg.HTTP.Port)
+	log.Println("result-service grpc://localhost" + grpcAddr + " http://localhost" + httpAddr)
+	return http.ListenAndServe(httpAddr, cors(mux))
 }

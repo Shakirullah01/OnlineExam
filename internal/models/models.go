@@ -2,70 +2,54 @@ package models
 
 import "time"
 
+type Exam struct {
+	ID              int64
+	Title           string
+	TeacherID       int64
+	DurationMinutes int
+}
+
 type QuestionInput struct {
 	Body          string
 	CorrectOption int
 	Options       []string
 }
 
-type CreateExamInput struct {
+type ExamInput struct {
 	Title           string
 	TeacherID       int64
 	DurationMinutes int
 	Questions       []QuestionInput
 }
 
-type ExamCreated struct {
-	ID            int64
-	Title         string
-	QuestionCount int
+type Option struct {
+	Number int
+	Body   string
 }
 
-type ExamListItem struct {
-	ID              int64  `json:"id"`
-	Title           string `json:"title"`
-	TeacherID       int64  `json:"teacher_id"`
-	DurationMinutes int    `json:"duration_minutes"`
+type Question struct {
+	ID      int64
+	Body    string
+	Options []Option
 }
 
-type OptionView struct {
-	Number int    `json:"number"`
-	Body   string `json:"body"`
-}
-
-type QuestionView struct {
-	ID      int64        `json:"id"`
-	Body    string       `json:"body"`
-	Options []OptionView `json:"options"`
-}
-
-type StartResult struct {
-	AttemptID int64
+type Attempt struct {
+	ID        int64
 	ExamID    int64
 	Title     string
-	Questions []QuestionView
+	Questions []Question
 }
 
-type AnswerInput struct {
+type Answer struct {
 	QuestionID     int64
 	SelectedOption int
 }
 
-type GradeResult struct {
+type Grade struct {
 	AttemptID      int64
 	CorrectCount   int32
 	TotalQuestions int32
 	Percentage     int32
-}
-
-type ResultView struct {
-	AttemptID      int64  `json:"attempt_id"`
-	ExamID         int64  `json:"exam_id"`
-	StudentID      int64  `json:"student_id"`
-	Title          string `json:"title"`
-	CorrectCount   int    `json:"correct_count"`
-	TotalQuestions int    `json:"total_questions"`
-	Percentage     int    `json:"percentage"`
 }
 
 type CheckedAnswer struct {
@@ -73,19 +57,29 @@ type CheckedAnswer struct {
 	Correct  int
 }
 
-type ExamRefEvent struct {
+type Result struct {
+	AttemptID      int64
+	ExamID         int64
+	StudentID      int64
+	Title          string
+	CorrectCount   int
+	TotalQuestions int
+	Percentage     int
+}
+
+type ExamCreatedEvent struct {
 	ExamID    int64  `json:"exam_id"`
 	Title     string `json:"title"`
 	TeacherID int64  `json:"teacher_id"`
 }
 
-type SubmissionEvent struct {
+type ExamSubmittedEvent struct {
 	AttemptID   int64     `json:"attempt_id"`
 	ExamID      int64     `json:"exam_id"`
 	StudentID   int64     `json:"student_id"`
 	SubmittedAt time.Time `json:"submitted_at"`
 }
 
-type ResultEvent struct {
+type ResultCalculatedEvent struct {
 	AttemptID int64 `json:"attempt_id"`
 }

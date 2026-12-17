@@ -17,7 +17,14 @@ func main() {
 	if err != nil {
 		panic(fmt.Sprintf("config error: %v", err))
 	}
-	if err := bootstrap.RunResult(cfg); err != nil {
-		panic(err)
-	}
+
+	storage := bootstrap.InitResultStorage(cfg)
+	cache := bootstrap.InitCache(cfg)
+	events := bootstrap.InitEventProducer(cfg)
+	resultService := bootstrap.InitResultService(storage, cache, events, cfg)
+	created := bootstrap.InitExamCreatedConsumer(cfg, resultService)
+	submitted := bootstrap.InitExamSubmittedConsumer(cfg, resultService)
+	resultAPI := bootstrap.InitResultServiceAPI(resultService)
+
+	bootstrap.AppRunResult(*resultAPI, created, submitted, cfg.GRPC.Port)
 }

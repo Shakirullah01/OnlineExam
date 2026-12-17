@@ -1,6 +1,3 @@
-http:
-  port: 8082
-
 grpc:
   port: 50051
 
@@ -13,7 +10,8 @@ database:
   ssl_mode: "disable"
 
 redis:
-  addr: "localhost:6379"
+  host: "localhost"
+  port: 6379
 
 kafka:
   host: "localhost"

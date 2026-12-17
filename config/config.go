@@ -8,15 +8,10 @@ import (
 )
 
 type Config struct {
-	HTTP     HTTPConfig     `yaml:"http"`
 	GRPC     GRPCConfig     `yaml:"grpc"`
 	Database DatabaseConfig `yaml:"database"`
 	Redis    RedisConfig    `yaml:"redis"`
 	Kafka    KafkaConfig    `yaml:"kafka"`
-}
-
-type HTTPConfig struct {
-	Port int `yaml:"port"`
 }
 
 type GRPCConfig struct {
@@ -34,15 +29,16 @@ type DatabaseConfig struct {
 }
 
 type RedisConfig struct {
-	Addr string `yaml:"addr"`
+	Host string `yaml:"host"`
+	Port int    `yaml:"port"`
 }
 
 type KafkaConfig struct {
-	Host                   string `yaml:"host"`
-	Port                   int    `yaml:"port"`
-	ExamCreatedTopic       string `yaml:"exam_created_topic"`
-	ExamSubmittedTopic     string `yaml:"exam_submitted_topic"`
-	ResultCalculatedTopic  string `yaml:"result_calculated_topic"`
+	Host                  string `yaml:"host"`
+	Port                  int    `yaml:"port"`
+	ExamCreatedTopic      string `yaml:"exam_created_topic"`
+	ExamSubmittedTopic    string `yaml:"exam_submitted_topic"`
+	ResultCalculatedTopic string `yaml:"result_calculated_topic"`
 }
 
 func (d DatabaseConfig) DSN() string {
@@ -54,14 +50,18 @@ func (k KafkaConfig) Brokers() []string {
 	return []string{fmt.Sprintf("%s:%d", k.Host, k.Port)}
 }
 
-func LoadConfig(path string) (*Config, error) {
-	data, err := os.ReadFile(path)
+func (r RedisConfig) Addr() string {
+	return fmt.Sprintf("%s:%d", r.Host, r.Port)
+}
+
+func LoadConfig(filename string) (*Config, error) {
+	if filename == "" {
+		filename = "config.yaml"
+	}
+	data, err := os.ReadFile(filename)
 	if err != nil {
 		return nil, err
 	}
 	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, err
-	}
-	return &cfg, nil
+	return &cfg, yaml.Unmarshal(data, &cfg)
 }

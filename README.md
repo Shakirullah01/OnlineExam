@@ -1,6 +1,6 @@
 # OnlineExam
 
-gRPC + gRPC-Gateway + Swagger (same style as teacher examples).
+gRPC + gRPC-Gateway + Swagger 
 
 ## Run
 

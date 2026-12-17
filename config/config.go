@@ -8,10 +8,15 @@ import (
 )
 
 type Config struct {
+	HTTP     HTTPConfig     `yaml:"http"`
 	GRPC     GRPCConfig     `yaml:"grpc"`
 	Database DatabaseConfig `yaml:"database"`
 	Redis    RedisConfig    `yaml:"redis"`
 	Kafka    KafkaConfig    `yaml:"kafka"`
+}
+
+type HTTPConfig struct {
+	Port int `yaml:"port"`
 }
 
 type GRPCConfig struct {

@@ -26,5 +26,5 @@ func main() {
 	consumer := bootstrap.InitResultCalculatedConsumer(cfg, examService)
 	examAPI := bootstrap.InitExamServiceAPI(examService)
 
-	bootstrap.AppRunExam(*examAPI, consumer, cfg.GRPC.Port)
+	bootstrap.AppRunExam(*examAPI, consumer, cfg.GRPC.Port, cfg.HTTP.Port)
 }

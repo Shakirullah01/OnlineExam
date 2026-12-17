@@ -26,5 +26,5 @@ func main() {
 	submitted := bootstrap.InitExamSubmittedConsumer(cfg, resultService)
 	resultAPI := bootstrap.InitResultServiceAPI(resultService)
 
-	bootstrap.AppRunResult(*resultAPI, created, submitted, cfg.GRPC.Port)
+	bootstrap.AppRunResult(*resultAPI, created, submitted, cfg.GRPC.Port, cfg.HTTP.Port)
 }

@@ -4,11 +4,22 @@ package result;
 
 option go_package = "github.com/Shakirullah01/OnlineExam/internal/pb/result_api";
 
+import "google/api/annotations.proto";
+
 service Result {
-  rpc Health (HealthRequest) returns (HealthResponse);
+  rpc Health (HealthRequest) returns (HealthResponse) {
+    option (google.api.http) = { get: "/health" };
+  }
+
   rpc CalculateResult (CalculateRequest) returns (CalculateResponse);
-  rpc ListResults (ListResultsRequest) returns (ListResultsResponse);
-  rpc GetResult (GetResultRequest) returns (GetResultResponse);
+
+  rpc ListResults (ListResultsRequest) returns (ListResultsResponse) {
+    option (google.api.http) = { get: "/results" };
+  }
+
+  rpc GetResult (GetResultRequest) returns (GetResultResponse) {
+    option (google.api.http) = { get: "/results/{attempt_id}" };
+  }
 }
 
 message HealthRequest {}

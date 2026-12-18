@@ -1,0 +1,21 @@
+packages:
+  github.com/Shakirullah01/OnlineExam/internal/services/examService:
+    config:
+      dir: "{{.InterfaceDir}}/mocks"
+      filename: "mocks.go"
+      pkgname: "mocks"
+      structname: "{{.InterfaceName}}"
+    interfaces:
+      ExamStorage:
+      Cache:
+      EventPublisher:
+  github.com/Shakirullah01/OnlineExam/internal/services/resultService:
+    config:
+      dir: "{{.InterfaceDir}}/mocks"
+      filename: "mocks.go"
+      pkgname: "mocks"
+      structname: "{{.InterfaceName}}"
+    interfaces:
+      ResultStorage:
+      Cache:
+      EventPublisher:

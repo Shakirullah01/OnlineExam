@@ -6,14 +6,12 @@ import (
 
 	"github.com/Shakirullah01/OnlineExam/internal/models"
 	"github.com/Shakirullah01/OnlineExam/internal/pb/result_api"
-	eventproducer "github.com/Shakirullah01/OnlineExam/internal/producer/event_producer"
-	"github.com/Shakirullah01/OnlineExam/internal/storage/cache"
 )
 
 var ErrNotFound = errors.New("not found")
 var ErrConflict = errors.New("conflict")
 
-type examStorage interface {
+type ExamStorage interface {
 	Ping(ctx context.Context) error
 	CreateExam(ctx context.Context, in models.ExamInput) (int64, error)
 	ListExams(ctx context.Context) ([]models.Exam, error)
@@ -26,15 +24,25 @@ type examStorage interface {
 	MarkGraded(ctx context.Context, attemptID int64) error
 }
 
+type Cache interface {
+	Get(ctx context.Context, key string) ([]byte, error)
+	Set(ctx context.Context, key string, value []byte) error
+	Del(ctx context.Context, key string) error
+}
+
+type EventPublisher interface {
+	Publish(ctx context.Context, topic string, value any)
+}
+
 type ExamService struct {
-	storage   examStorage
-	cache     *cache.Cache
-	events    *eventproducer.EventProducer
+	storage   ExamStorage
+	cache     Cache
+	events    EventPublisher
 	grader    result_api.ResultClient
 	created   string
 	submitted string
 }
 
-func NewExamService(storage examStorage, cache *cache.Cache, events *eventproducer.EventProducer, grader result_api.ResultClient, created, submitted string) *ExamService {
+func NewExamService(storage ExamStorage, cache Cache, events EventPublisher, grader result_api.ResultClient, created, submitted string) *ExamService {
 	return &ExamService{storage: storage, cache: cache, events: events, grader: grader, created: created, submitted: submitted}
 }
